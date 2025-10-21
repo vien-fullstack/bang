@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calvien Portfolio PhotoBooth</title>
+<link rel="stylesheet" href="Style.css">
+<style>
+  body {
+    background: #02091d;
+    color: #eaf3ff;
+    font-family: "Poppins", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+  }
+
+  h1 { margin-bottom: 15px; text-align: center; font-size: 1.8rem; }
+
+  #camera-stream {
+    border: 2px solid #00eaff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 4/3;
+    margin-bottom: 15px;
+  }
+
+  .controls {
+    margin: 10px 0;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    background: #00eaff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: #02091d;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+    font-size: 0.9rem;
+  }
+  button:hover { background: #4c9fff; color: #fff; }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-gap: 10px;
+    width: 100%;
+    max-width: 480px;
+    margin-top: 10px;
+  }
+
+  .photo-box {
+    position: relative;
+    background: #050a1a;
+    border: 2px solid #00eaff;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 150px;
+  }
+
+  .photo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sticker-section {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .sticker {
+    cursor: grab;
+    font-size: 1.5rem;
+    user-select: none;
+    position: relative;
+    touch-action: none;
+  }
+
+  @media (max-width: 400px) {
+    .photo-grid { grid-template-columns: 1fr; }
+    .photo-box { height: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>📸 Calvien Portfolio PhotoBooth</h1>
+
+<video id="camera-stream" autoplay playsinline></video>
+
+<div class="controls">
+  <button id="capture">Take Snapshot</button>
+  <button id="download">Download Collage</button>
+  <button id="backHome">Back to Portfolio</button>
+</div>
+
+<div class="sticker-section" id="stickersContainer"></div>
+
+<div class="photo-grid">
+  <div class="photo-box" id="box1"></div>
+  <div class="photo-box" id="box2"></div>
+  <div class="photo-box" id="box3"></div>
+  <div class="photo-box" id="box4"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  const boxes = document.querySelectorAll(".photo-box");
+  const stickersContainer = document.getElementById("stickersContainer");
+  const stickersList = ["💻","🖱️","🖥️","💾","📡","⚡","🛠️","🔧","📀","🖨️","💡","📊"];
+
+  stickersList.forEach(sticker => {
+    const span = document.createElement("span");
+    span.textContent = sticker;
+    span.classList.add("sticker");
+    stickersContainer.appendChild(span);
+
+    function startDrag(e) {
+      e.preventDefault();
+      const clone = span.cloneNode(true);
+      clone.style.position = "absolute";
+      document.body.appendChild(clone);
+
+      function moveAt(pageX, pageY) {
+        clone.style.left = pageX - clone.offsetWidth/2 + 'px';
+        clone.style.top = pageY - clone.offsetHeight/2 + 'px';
+      }
+
+      moveAt(e.pageX || e.touches[0].pageX, e.pageY || e.touches[0].pageY);
+
+      function onMove(ev) {
+        const x = ev.type.includes("touch") ? ev.touches[0].pageX : ev.pageX;
+        const y = ev.type.includes("touch") ? ev.touches[0].pageY : ev.pageY;
+        moveAt(x, y);
+      }
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('touchmove', onMove, {passive:false});
+
+      function stopDrag(ev) {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('touchmove', onMove);
+        let dropped = false;
+        const clientX = ev.type.includes("touch") ? ev.changedTouches[0].clientX : ev.clientX;
+        const clientY = ev.type.includes("touch") ? ev.changedTouches[0].clientY : ev.clientY;
+
+        boxes.forEach(box => {
+          const rect = box.getBoundingClientRect();
+          if(clientX > rect.left && clientX < rect.right &&
+             clientY > rect.top && clientY < rect.bottom) {
+            box.appendChild(clone);
+            const boxRect = box.getBoundingClientRect();
+            clone.style.left = clientX - boxRect.left - clone.offsetWidth/2 + 'px';
+            clone.style.top = clientY - boxRect.top - clone.offsetHeight/2 + 'px';
+            dropped = true;
+            dragInsideBox(clone, box);
+          }
+        });
+        if(!dropped) clone.remove();
+        document.removeEventListener('mouseup', stopDrag);
+        document.removeEventListener('touchend', stopDrag);
+      }
+
+      document.addEventListener('mouseup', stopDrag);
+      document.addEventListener('touchend', stopDrag);
+    }
+
+    span.addEventListener('mousedown', startDrag);
+    span.addEventListener('touchstart', startDrag, {passive:false});
+  });
+
+  function dragInsideBox(el, box){
+    function startDrag(e){
+      e.preventDefault();
+      let shiftX = (e.clientX || e.touches[0].clientX) - el.getBoundingClientRect().left;
+      let shiftY = (e.clientY || e.touches[0].clientY) - el.getBoundingClientRect().top;
+
+      function moveAt(pageX, pageY){
+        const boxRect = box.getBoundingClientRect();
+        let x = pageX - boxRect.left - shiftX;
+        let y = pageY - boxRect.top - shiftY;
+        x = Math.max(0, Math.min(x, box.clientWidth - el.offsetWidth));
+        y = Math.max(0, Math.min(y, box.clientHeight - el.offsetHeight));
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+      }
+
+      function onMove(ev){
+        const x = ev.type.includes("touch") ? ev.touches[0].pageX : ev.pageX;
+        const y = ev.type.includes("touch") ? ev.touches[0].pageY : ev.pageY;
+        moveAt(x,y);
+      }
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('touchmove', onMove, {passive:false});
+
+      function stopDrag(ev){
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('mouseup', stopDrag);
+        document.removeEventListener('touchend', stopDrag);
+      }
+
+      document.addEventListener('mouseup', stopDrag);
+      document.addEventListener('touchend', stopDrag);
+    }
+
+    el.addEventListener('mousedown', startDrag);
+    el.addEventListener('touchstart', startDrag, {passive:false});
+    el.ondragstart = () => false;
+  }
+
+  const video = document.getElementById("camera-stream");
+  navigator.mediaDevices.getUserMedia({video:true,audio:false})
+    .then(stream => video.srcObject = stream)
+    .catch(err => alert("Camera not available: "+err));
+
+  document.getElementById("capture").addEventListener("click", () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+
+    const emptyBox = Array.from(boxes).find(b => !b.querySelector('img'));
+    if(emptyBox){
+      const img = document.createElement("img");
+      img.src = canvas.toDataURL();
+      emptyBox.appendChild(img);
+    } else alert("All 4 boxes are filled!");
+  });
+
+  // DOWNLOAD with new filename
+  document.getElementById("download").addEventListener("click", () => {
+    html2canvas(document.querySelector(".photo-grid")).then(canvas => {
+      const link = document.createElement("a");
+      link.download = "calvienphotobooth.png";
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+  });
+
+  // BACK TO PORTFOLIO (skip loader)
+  document.getElementById("backHome").addEventListener("click", () => {
+    localStorage.setItem("skipLoader", "true");
+    window.location.href = "index.html#home";
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calvien IT Lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Calvien IT Lab</h1>
+<div class="app-grid">
+  <button onclick="location.href='typinggame.html'">Typing Game</button>
+  <button onclick="location.href='memorygame.html'">Memory Match</button>
+</div>
+<button class="back-btn" onclick="goBackToPortfolio()">⬅ Back to Portfolio</button>
+
+<script>
+function goBackToPortfolio() {
+  // Set localStorage so loader is skipped
+  localStorage.setItem("skipLoader", "true");
+  window.location.href = "index.html";
+}
+</script>
+</body>
+</html>

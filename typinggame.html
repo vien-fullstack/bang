@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Game</title>
+<link rel="stylesheet" href="style.css">
+<style>
+h1 { text-align:center; color:#00eaff; text-shadow:0 0 10px #00eaff;}
+#word { font-size:2rem; text-align:center; margin-top:20px; color:#00eaff;}
+input { display:block; margin:20px auto; padding:10px; font-size:1.2rem; border-radius:8px; border:none; width:200px; text-align:center; }
+#score { text-align:center; font-size:1.5rem; margin-top:10px; color:#00eaff; }
+</style>
+</head>
+<body>
+<h1>Neon Typing Game</h1>
+<div id="word">Loading...</div>
+<input type="text" id="input" placeholder="Type here..." autofocus>
+<div id="score">Score: 0</div>
+<button class="back-btn" onclick="location.href='it-lab.html'">⬅ Back to IT Lab</button>
+
+<script>
+const words = ["HTML","CSS","JAVASCRIPT","NODE","REACT","VUE","JAVA","PYTHON"];
+let score=0;
+let current="";
+const wordDiv = document.getElementById('word');
+const input = document.getElementById('input');
+const scoreDiv = document.getElementById('score');
+
+function newWord(){
+  current = words[Math.floor(Math.random()*words.length)];
+  wordDiv.textContent = current;
+  input.value='';
+}
+
+input.addEventListener('input',()=>{
+  if(input.value.toUpperCase()===current){
+    score++;
+    scoreDiv.textContent = 'Score: '+score;
+    newWord();
+  }
+});
+
+newWord();
+</script>
+</body>
+</html>
